@@ -22,6 +22,10 @@ import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,9 +51,18 @@ sealed interface Overlay {
 @Composable
 fun PlannerApp(windowSize: WindowSizeClass, vm: PlannerViewModel = viewModel()) {
     var destination by rememberSaveable { mutableStateOf(Destination.CALENDAR) }
-    var overlay by androidx.compose.runtime.remember { mutableStateOf<Overlay?>(null) }
+    var overlay by remember { mutableStateOf<Overlay?>(null) }
     val wide = windowSize.widthSizeClass != WindowWidthSizeClass.Compact
     val monthEvents by vm.monthEvents.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(message) {
+        message?.let {
+            snackbar.showSnackbar(it)
+            vm.message.value = null
+        }
+    }
+    UpdateDialog(vm)
 
     when (val o = overlay) {
         is Overlay.Editor -> {
@@ -107,11 +120,12 @@ fun PlannerApp(windowSize: WindowSizeClass, vm: PlannerViewModel = viewModel()) 
                     )
                 }
             }
-            Scaffold(floatingActionButton = fab) { padding -> content(Modifier.padding(padding)) }
+            Scaffold(floatingActionButton = fab, snackbarHost = { SnackbarHost(snackbar) }) { padding -> content(Modifier.padding(padding)) }
         }
     } else {
         Scaffold(
             floatingActionButton = fab,
+            snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 NavigationBar {
                     Destination.entries.forEach { d ->

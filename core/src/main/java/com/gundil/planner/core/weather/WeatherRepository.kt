@@ -2,7 +2,11 @@ package com.gundil.planner.core.weather
 
 import com.gundil.planner.core.data.Settings
 import com.gundil.planner.core.data.TemperatureUnit
+import com.gundil.planner.core.model.EventPlace
 import com.gundil.planner.core.model.PlannerEvent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -35,21 +39,23 @@ class WeatherRepository(private val settings: Settings) {
         return fresh
     }
 
-    /** Weather for an event's location and time range. Never throws. */
-    suspend fun forEvent(event: PlannerEvent): RangeWeather {
-        val lat = event.latitude ?: return RangeWeather.NoLocation
-        val lon = event.longitude ?: return RangeWeather.NoLocation
-        if (event.endMillis < System.currentTimeMillis() - Forecast.HOUR_MS) return RangeWeather.Past
-        return try {
-            forecast(lat, lon).summarise(event.startMillis, event.endMillis)
-        } catch (e: Exception) {
-            RangeWeather.Error(e.message ?: e.javaClass.simpleName)
-        }
+    /** Weather for every place of an event over its time range. Loads places in parallel. Never throws. */
+    suspend fun forEvent(event: PlannerEvent): EventWeather =
+        forPlaces(event.places, event.startMillis, event.endMillis)
+
+    /** Weather for many places over one time range. Never throws. */
+    suspend fun forPlaces(places: List<EventPlace>, startMillis: Long, endMillis: Long): EventWeather = coroutineScope {
+        EventWeather(
+            places.map { p ->
+                async { PlaceWeather(p, forRange(p.latitude, p.longitude, startMillis, endMillis)) }
+            }.awaitAll()
+        )
     }
 
     /** Weather for a location over a time range. Never throws. */
     suspend fun forRange(latitude: Double, longitude: Double, startMillis: Long, endMillis: Long): RangeWeather =
-        try {
+        if (endMillis < System.currentTimeMillis() - Forecast.HOUR_MS) RangeWeather.Past
+        else try {
             forecast(latitude, longitude).summarise(startMillis, endMillis)
         } catch (e: Exception) {
             RangeWeather.Error(e.message ?: e.javaClass.simpleName)
@@ -94,11 +100,15 @@ class WeatherRepository(private val settings: Settings) {
     }
 }
 
-internal fun httpGet(url: String): String {
+/** Identifies the app to free public APIs, as their usage policies ask. */
+const val USER_AGENT = "GundilPlanner/1 (Android app)"
+
+fun httpGet(url: String): String {
     val conn = URL(url).openConnection() as HttpURLConnection
     conn.connectTimeout = 10_000
     conn.readTimeout = 15_000
-    conn.setRequestProperty("User-Agent", "GundilPlanner/1.0 (Android)")
+    conn.setRequestProperty("User-Agent", USER_AGENT)
+    conn.setRequestProperty("Accept-Language", "en,ms")
     try {
         val code = conn.responseCode
         val stream = if (code in 200..299) conn.inputStream else conn.errorStream

@@ -13,7 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import com.gundil.planner.core.PlannerGraph
 import com.gundil.planner.core.TimeText
 import com.gundil.planner.core.model.PlannerEvent
-import com.gundil.planner.core.weather.RangeWeather
+import com.gundil.planner.core.weather.EventWeather
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
@@ -22,7 +22,7 @@ import java.time.LocalDate
 /** Upcoming events for the next 7 days, grouped by day, with weather for each event. */
 class AgendaScreen(carContext: CarContext) : Screen(carContext) {
     private val graph = PlannerGraph.get(carContext)
-    private var items: List<Pair<PlannerEvent, RangeWeather>>? = null
+    private var items: List<Pair<PlannerEvent, EventWeather>>? = null
 
     init {
         lifecycleScope.launch { load() }
@@ -32,7 +32,7 @@ class AgendaScreen(carContext: CarContext) : Screen(carContext) {
         val now = System.currentTimeMillis()
         val until = TimeText.startOfDay(LocalDate.now().plusDays(7))
         val events = graph.database.events().getRange(now, until)
-        items = events.map { it to RangeWeather.Loading }
+        items = events.map { it to EventWeather.loading(it.places) }
         invalidate()
         items = events.map { e -> lifecycleScope.async { e to graph.weather.forEvent(e) } }.awaitAll()
         invalidate()
@@ -73,12 +73,12 @@ class AgendaScreen(carContext: CarContext) : Screen(carContext) {
             .forEach { (day, rows) ->
                 val list = ItemList.Builder()
                 rows.take(MAX_ROWS).forEach { (event, weather) ->
-                    val place = event.locationName?.let { " · $it" }.orEmpty()
+                    val place = event.placesText?.let { " · $it" }.orEmpty()
                     list.addItem(
                         Row.Builder()
                             .setTitle(event.title)
                             .addText(TimeText.range(event.startMillis, event.endMillis) + place)
-                            .addText(weather.shortText)
+                            .addText(if (event.hasPlaces) weather.shortText else "No places set")
                             .setOnClickListener { screenManager.push(EventDetailScreen(carContext, event, weather)) }
                             .build()
                     )

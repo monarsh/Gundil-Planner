@@ -6,6 +6,8 @@ plugins {
 val appVersionName: String = (findProperty("appVersionName") as String?) ?: rootProject.file("VERSION").readText().trim()
 val appVersionCode: Int = (findProperty("appVersionCode") as String?)?.toInt() ?: 1
 
+apply(from = rootProject.file("signing.gradle.kts"))
+
 android {
     namespace = "com.gundil.planner.automotive"
     compileSdk = 35
@@ -18,10 +20,19 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
     }
+    signingConfigs {
+        create("release") {
+            storeFile = extra["signingStoreFile"] as File
+            storePassword = extra["signingStorePassword"] as String
+            keyAlias = extra["signingKeyAlias"] as String
+            keyPassword = extra["signingKeyPassword"] as String
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {

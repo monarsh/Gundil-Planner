@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.55" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#1E1B6B"/>
+    </linearGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FF5A5F"/>
+      <stop offset="1" stop-color="#E11D48"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE066"/>
+      <stop offset="1" stop-color="#FFB300"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" rx="24" fill="url(#sky)"/>
+  <!-- soft glow -->
+  <circle cx="30" cy="26" r="26" fill="#FFFFFF" opacity="0.10"/>
+  <!-- calendar card shadow -->
+  <rect x="29" y="35" width="50" height="46" rx="8" fill="#0B1240" opacity="0.25"/>
+  <!-- calendar card -->
+  <rect x="29" y="32" width="50" height="46" rx="8" fill="#FFFFFF"/>
+  <path d="M37,32h34a8,8 0 0 1 8,8v5h-50v-5a8,8 0 0 1 8,-8z" fill="url(#head)"/>
+  <!-- binder rings -->
+  <rect x="39" y="27" width="5" height="11" rx="2.5" fill="#0F172A"/>
+  <rect x="64" y="27" width="5" height="11" rx="2.5" fill="#0F172A"/>
+  <!-- day dots -->
+  <circle cx="37" cy="52" r="2" fill="#CBD5E1"/>
+  <circle cx="37" cy="60" r="2" fill="#CBD5E1"/>
+  <circle cx="37" cy="68" r="2" fill="#CBD5E1"/>
+  <circle cx="71" cy="52" r="2" fill="#CBD5E1"/>
+  <circle cx="71" cy="60" r="2" fill="#CBD5E1"/>
+  <!-- location pin -->
+  <path d="M54,75 C54,75 44,64.5 44,58 A10,10 0 1 1 64,58 C64,64.5 54,75 54,75 Z" fill="#1E3A8A"/>
+  <!-- sun inside the pin -->
+  <circle cx="54" cy="58" r="5.2" fill="url(#sun)"/>
+  <!-- cloud -->
+  <path d="M60,71 h11 a4,4 0 0 0 0,-8 a5.5,5.5 0 0 0 -10.4,1.2 a3.4,3.4 0 0 0 -0.6,6.8 z" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.2"/>
+</svg>

@@ -27,6 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +45,7 @@ fun PlacesScreen(vm: PlannerViewModel, modifier: Modifier = Modifier) {
     val weather by vm.placeWeather.collectAsStateWithLifecycle()
     var searching by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf<GeoResult?>(null) }
+    val scope = rememberCoroutineScope()
 
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -51,13 +55,19 @@ fun PlacesScreen(vm: PlannerViewModel, modifier: Modifier = Modifier) {
                 Text(" Add place")
             }
         }
+        MalaysiaMap(
+            pins = places.map { MapPin(it.name, it.address, it.latitude, it.longitude) },
+            hint = "Long-press the map to save a place",
+            modifier = Modifier.fillMaxWidth().height(240.dp),
+            onLongPress = { lat, lon -> scope.launch { naming = vm.describePoint(lat, lon) } },
+        )
         Text(
-            "The ★ default place shows daily weather on the calendar. Use places for quick event locations.",
+            "The ★ default place shows daily weather on the calendar. Saved places are quick picks for events.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (places.isEmpty()) {
-            Text("No places yet. Add Home, Work or a city.")
+            Text("No places yet. Add Home, Work, or a city like Kuala Lumpur or Kota Kinabalu.")
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 300.dp),

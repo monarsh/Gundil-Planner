@@ -1,7 +1,9 @@
 package com.gundil.planner.core
 
 import android.content.Context
+import com.gundil.planner.core.backup.BackupManager
 import com.gundil.planner.core.data.PlannerDatabase
+import com.gundil.planner.core.update.UpdateChecker
 import com.gundil.planner.core.data.Settings
 import com.gundil.planner.core.weather.GeocodingClient
 import com.gundil.planner.core.weather.WeatherRepository
@@ -12,6 +14,8 @@ class PlannerGraph private constructor(context: Context) {
     val settings = Settings(context)
     val weather = WeatherRepository(settings)
     val geocoding = GeocodingClient()
+    val backup = BackupManager(database, settings)
+    val updates = UpdateChecker()
 
     companion object {
         @Volatile private var instance: PlannerGraph? = null

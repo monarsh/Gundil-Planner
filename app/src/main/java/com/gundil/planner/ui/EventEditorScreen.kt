@@ -3,7 +3,9 @@ package com.gundil.planner.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePicker
@@ -42,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +56,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gundil.planner.PlannerViewModel
 import com.gundil.planner.core.TimeText
 import com.gundil.planner.core.model.PlannerEvent
-import com.gundil.planner.core.weather.RangeWeather
+import com.gundil.planner.core.model.EventPlace
+import com.gundil.planner.core.weather.EventWeather
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDateTime
@@ -59,11 +66,9 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-private data class Loc(val name: String, val lat: Double, val lon: Double)
-
 private enum class PickerTarget { START_DATE, START_TIME, END_DATE, END_TIME }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EventEditorScreen(vm: PlannerViewModel, existing: PlannerEvent?, onClose: () -> Unit) {
     val selectedDate by vm.selectedDate.collectAsStateWithLifecycle()
@@ -83,32 +88,32 @@ fun EventEditorScreen(vm: PlannerViewModel, existing: PlannerEvent?, onClose: ()
     var start by remember { mutableStateOf(initialStart) }
     var end by remember { mutableStateOf(initialEnd) }
     var colorIndex by remember { mutableStateOf(existing?.colorIndex ?: 0) }
-    var location by remember {
-        mutableStateOf(
-            existing?.let { e ->
-                if (e.latitude != null && e.longitude != null) Loc(e.locationName ?: "Pinned place", e.latitude!!, e.longitude!!) else null
-            }
-        )
-    }
+    var selected by remember { mutableStateOf(existing?.places.orEmpty()) }
     var picker by remember { mutableStateOf<PickerTarget?>(null) }
     var searching by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    var preview by remember { mutableStateOf<RangeWeather>(RangeWeather.NoLocation) }
+    var preview by remember { mutableStateOf(EventWeather.NONE) }
+    val scope = rememberCoroutineScope()
+
+    fun toggle(place: EventPlace) {
+        selected = if (selected.any { it.sameSpot(place.latitude, place.longitude) }) {
+            selected.filterNot { it.sameSpot(place.latitude, place.longitude) }
+        } else selected + place
+    }
 
     val startMillis = start.atZone(zone).toInstant().toEpochMilli()
     val endMillis = end.atZone(zone).toInstant().toEpochMilli()
     val valid = title.isNotBlank() && endMillis > startMillis
 
-    LaunchedEffect(location, startMillis, endMillis) {
-        val loc = location
-        if (loc == null) {
-            preview = RangeWeather.NoLocation
+    LaunchedEffect(selected, startMillis, endMillis) {
+        if (selected.isEmpty()) {
+            preview = EventWeather.NONE
             return@LaunchedEffect
         }
         if (endMillis <= startMillis) return@LaunchedEffect
-        preview = RangeWeather.Loading
+        preview = EventWeather.loading(selected)
         delay(300)
-        preview = vm.previewWeather(loc.lat, loc.lon, startMillis, endMillis)
+        preview = vm.previewWeather(selected, startMillis, endMillis)
     }
 
     Scaffold(
@@ -128,9 +133,7 @@ fun EventEditorScreen(vm: PlannerViewModel, existing: PlannerEvent?, onClose: ()
                                 notes = notes.trim(),
                                 startMillis = startMillis,
                                 endMillis = endMillis,
-                                locationName = location?.name,
-                                latitude = location?.lat,
-                                longitude = location?.lon,
+                                places = selected,
                                 colorIndex = colorIndex,
                             )
                         )
@@ -156,27 +159,58 @@ fun EventEditorScreen(vm: PlannerViewModel, existing: PlannerEvent?, onClose: ()
                 Text("End must be after start.", color = MaterialTheme.colorScheme.error)
             }
 
-            Text("Location", style = MaterialTheme.typography.titleSmall)
-            Text(
-                location?.name ?: "No location",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                places.forEach { p ->
-                    FilterChip(
-                        selected = location?.let { it.lat == p.latitude && it.lon == p.longitude } == true,
-                        onClick = { location = Loc(p.name, p.latitude, p.longitude) },
-                        label = { Text(p.name) },
+            Text("Places (${selected.size})", style = MaterialTheme.typography.titleSmall)
+            if (selected.isEmpty()) {
+                Text(
+                    "Pick one or more places. Weather covers every place you pick.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                selected.forEachIndexed { i, p ->
+                    InputChip(
+                        selected = true,
+                        onClick = { toggle(p) },
+                        label = { Text("${i + 1}. ${p.name}") },
+                        trailingIcon = { Icon(Icons.Filled.Close, "Remove ${p.name}", Modifier.size(18.dp)) },
                     )
                 }
-                AssistChip(onClick = { searching = true }, label = { Text("Search…") })
-                if (location != null) AssistChip(onClick = { location = null }, label = { Text("Clear") })
             }
+            if (places.isNotEmpty()) {
+                Text("Saved places", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    places.forEach { p ->
+                        FilterChip(
+                            selected = selected.any { it.sameSpot(p.latitude, p.longitude) },
+                            onClick = { toggle(p.toEventPlace()) },
+                            label = { Text(p.name) },
+                        )
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip(
+                    onClick = { searching = true },
+                    label = { Text("Search Malaysia") },
+                    leadingIcon = { Icon(Icons.Filled.Search, null, Modifier.size(18.dp)) },
+                )
+                if (selected.isNotEmpty()) AssistChip(onClick = { selected = emptyList() }, label = { Text("Clear all") })
+            }
+            MalaysiaMap(
+                pins = selected.map { MapPin(it.name, it.detail, it.latitude, it.longitude) },
+                showRoute = true,
+                hint = "Long-press the map to add a place",
+                modifier = Modifier.fillMaxWidth().height(240.dp),
+                onLongPress = { lat, lon ->
+                    scope.launch {
+                        val r = vm.describePoint(lat, lon)
+                        selected = selected + r.toEventPlace()
+                    }
+                },
+            )
 
-            WeatherPanel(preview)
+            EventWeatherPanels(preview)
 
             Text("Colour", style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -248,10 +282,11 @@ fun EventEditorScreen(vm: PlannerViewModel, existing: PlannerEvent?, onClose: ()
     }
 
     if (searching) {
-        PlaceSearchDialog(vm, "Find location", onDismiss = { searching = false }) { r ->
-            location = Loc(if (r.detail.isBlank()) r.name else "${r.name}, ${r.detail}", r.latitude, r.longitude)
-            searching = false
-        }
+        PlaceSearchDialog(
+            vm, "Add places",
+            onDismiss = { searching = false },
+            isSelected = { r -> selected.any { it.sameSpot(r.latitude, r.longitude) } },
+        ) { r -> toggle(r.toEventPlace()) }
     }
 
     if (confirmDelete && existing != null) {

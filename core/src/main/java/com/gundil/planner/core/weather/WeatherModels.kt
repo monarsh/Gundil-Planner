@@ -51,6 +51,7 @@ data class WeatherSummary(
     val totalPrecipitationMm: Double,
     val maxWindKmh: Double,
     val worstCondition: WeatherCondition,
+    val maxApparentTemp: Double = maxTemp,
 ) {
     val temperatureText: String
         get() {
@@ -74,7 +75,9 @@ data class WeatherSummary(
             if (worstCondition == WeatherCondition.SNOW || worstCondition == WeatherCondition.FREEZING_RAIN)
                 add("Snow or ice is possible. Allow extra travel time.")
             if (maxWindKmh >= 40) add("Strong wind (${maxWindKmh.roundToInt()} km/h). Secure loose items.")
-            if (maxC >= 32) add("Hot weather. Drink water and find shade.")
+            val feelsC = toCelsius(maxApparentTemp)
+            if (feelsC >= 40) add("Feels like ${maxApparentTemp.roundToInt()}${unit.symbol}. Avoid long outdoor activity.")
+            else if (maxC >= 32) add("Hot weather. Drink water and find shade.")
             if (minC <= 2) add("Near-freezing temperatures. Wear warm clothes.")
             if (worstCondition == WeatherCondition.FOG) add("Fog is possible. Drive with care.")
         }
@@ -93,6 +96,7 @@ data class WeatherSummary(
                 totalPrecipitationMm = hours.sumOf { it.precipitationMm },
                 maxWindKmh = hours.maxOf { it.windSpeedKmh },
                 worstCondition = hours.maxBy { it.condition.severity }.condition,
+                maxApparentTemp = hours.maxOf { it.apparentTemperature },
             )
         }
     }

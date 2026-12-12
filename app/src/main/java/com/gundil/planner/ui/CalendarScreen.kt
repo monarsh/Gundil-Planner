@@ -43,7 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gundil.planner.PlannerViewModel
 import com.gundil.planner.core.TimeText
 import com.gundil.planner.core.model.PlannerEvent
-import com.gundil.planner.core.weather.RangeWeather
+import com.gundil.planner.core.weather.EventWeather
 import com.gundil.planner.core.weather.WeatherSummary
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -205,7 +205,7 @@ private fun DayCell(
 private fun DayAgenda(
     date: LocalDate,
     events: List<PlannerEvent>,
-    weather: Map<Long, RangeWeather>,
+    weather: Map<Long, EventWeather>,
     dayWeather: WeatherSummary?,
     onOpenEvent: (PlannerEvent) -> Unit,
 ) {
@@ -223,13 +223,13 @@ private fun DayAgenda(
         return
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(events, key = { it.id }) { e -> EventCard(e, weather[e.id] ?: RangeWeather.Loading) { onOpenEvent(e) } }
+        items(events, key = { it.id }) { e -> EventCard(e, weather[e.id] ?: EventWeather.loading(e.places)) { onOpenEvent(e) } }
         item { Spacer(Modifier.height(80.dp)) }
     }
 }
 
 @Composable
-fun EventCard(event: PlannerEvent, weather: RangeWeather, onClick: () -> Unit) {
+fun EventCard(event: PlannerEvent, weather: EventWeather, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -240,12 +240,12 @@ fun EventCard(event: PlannerEvent, weather: RangeWeather, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(event.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    TimeText.range(event.startMillis, event.endMillis) + (event.locationName?.let { " · $it" } ?: ""),
+                    TimeText.range(event.startMillis, event.endMillis) + (event.placesText?.let { " · 📍$it" } ?: ""),
                     style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                Text(weather.shortText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(if (event.hasPlaces) weather.shortText else "Add places to see weather", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
-            if (weather is RangeWeather.Ready && weather.summary.advisories.isNotEmpty()) {
+            if (weather.advisories.isNotEmpty()) {
                 Text("⚠️", fontSize = 18.sp)
             }
         }
