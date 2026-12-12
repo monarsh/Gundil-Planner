@@ -25,9 +25,12 @@
 
 ## Versioning
 
-- Semantic versioning. Every change gets a pre-release tag, for example `v0.1.0-alpha.2`.
-- CI (`.github/workflows/android.yml`, GitHub-hosted runner) publishes a GitHub release per tag.
-- On a production request: conclude pre-releases into `releases.md`, tag `vX.Y.Z`.
+- Semantic versioning. The `VERSION` file holds the version. Gradle reads it.
+- Every change: bump `VERSION` to a new pre-release, for example `0.1.0-alpha.2`.
+- Push to `main`. CI (`.github/workflows/android.yml`, GitHub-hosted runner) creates tag `v<VERSION>` and a GitHub release with APKs.
+- The session proxy blocks tag pushes and GitHub API writes. CI creates the tags.
+- Pre-release: version contains `-`. Production: plain `X.Y.Z`.
+- On a production request: set `VERSION` to `X.Y.Z`, conclude pre-releases into `releases.md`, push.
 
 ## Verified
 

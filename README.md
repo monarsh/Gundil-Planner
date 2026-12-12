@@ -40,5 +40,5 @@ Requires JDK 17+ and the Android SDK (platform 35).
 
 ## Releases
 
-CI builds every push to `main`. A `v*` tag publishes a GitHub release with APKs. Tags with `-` are pre-releases.
+CI builds every push to `main`. A new version in `VERSION` creates tag `v<VERSION>` and a GitHub release with APKs. Versions with `-` are pre-releases.
 See `releases.md` and `handover.md`.
