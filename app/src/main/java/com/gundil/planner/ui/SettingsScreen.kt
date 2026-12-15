@@ -107,6 +107,11 @@ fun SettingsScreen(vm: PlannerViewModel, modifier: Modifier = Modifier) {
             "Connect to a car to see your next 7 days of events with weather for every place. Tap an event to navigate.",
             style = MaterialTheme.typography.bodyMedium,
         )
+        Text(
+            "Android head unit: install this phone app on the head unit. " +
+                "The automotive app is only for cars with Android Automotive OS.",
+            style = MaterialTheme.typography.bodySmall,
+        )
 
         Section("Data")
         Text("Weather: Open-Meteo.com (CC BY 4.0)", style = MaterialTheme.typography.bodySmall)

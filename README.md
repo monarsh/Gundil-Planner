@@ -40,6 +40,10 @@ Requires JDK 17+ and the Android SDK (platform 35).
 ./gradlew :core:testDebugUnitTest :app:assembleDebug :automotive:assembleDebug
 ```
 
+## Install in a car
+
+See [docs/car-install.md](docs/car-install.md). Most Android head units need the **phone APK**, not the automotive APK.
+
 ## Test in a car
 
 - Android Auto: install the Desktop Head Unit (DHU), enable developer mode in Android Auto, then run `desktop-head-unit`.

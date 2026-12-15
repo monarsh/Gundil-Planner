@@ -6,8 +6,10 @@ plugins {
 android {
     namespace = "com.gundil.planner.car"
     compileSdk = 35
-    defaultConfig { minSdk = 26 }
+    defaultConfig { minSdk = 23 }
     compileOptions {
+        // java.time on Android 6 and 7 (older car head units).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -15,6 +17,7 @@ android {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.3")
     api(project(":core"))
     api("androidx.car.app:app:1.4.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")

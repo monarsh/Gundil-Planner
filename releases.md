@@ -6,6 +6,10 @@ No production release yet.
 
 ## Pre-releases (not yet concluded)
 
+- `v0.2.0-alpha.2`
+  - Phone APK installs on Android 6.0 and later (was 8.0), for older Android head units.
+  - Car install guide: `docs/car-install.md`. Android head units use the phone APK.
+  - Settings tells head unit users which APK to use.
 - `v0.2.0-alpha.1`
   - Malaysia focus: OpenStreetMap map, Malaysia-only place search (Nominatim), 40 built-in Malaysian places.
   - Many places per event. Weather for each place and a combined summary.

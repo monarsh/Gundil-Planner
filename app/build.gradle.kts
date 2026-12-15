@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId = "com.gundil.planner"
-        minSdk = 26
+        minSdk = 23
         targetSdk = 35
         versionCode = appVersionCode
         versionName = appVersionName
@@ -37,6 +37,8 @@ android {
         }
     }
     compileOptions {
+        // java.time on Android 6 and 7 (older car head units).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -48,6 +50,7 @@ android {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.3")
     implementation(project(":car"))
     implementation("androidx.car.app:app-projected:1.4.0")
 

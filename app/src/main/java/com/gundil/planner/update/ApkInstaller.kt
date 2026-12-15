@@ -29,7 +29,7 @@ object ApkInstaller {
             conn.setRequestProperty("User-Agent", USER_AGENT)
             try {
                 if (conn.responseCode !in 200..299) throw IllegalStateException("Download failed: HTTP ${conn.responseCode}")
-                val total = conn.contentLengthLong
+                val total = conn.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
                 var done = 0L
                 conn.inputStream.use { input ->
                     target.outputStream().use { out ->

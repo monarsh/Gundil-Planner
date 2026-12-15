@@ -2,8 +2,8 @@
 
 ## State
 
-- Current version: `0.2.0-alpha.1` (pre-release, tag `v0.2.0-alpha.1`, created by CI).
-- Previous: `0.1.0-alpha.1`.
+- Current version: `0.2.0-alpha.2` (pre-release, tag `v0.2.0-alpha.2`, created by CI).
+- Previous: `0.2.0-alpha.1`, `0.1.0-alpha.1`.
 - Production version: none.
 - Branch: `main`. Work branch `claude/epic-dirac-g2xmfu` mirrors `main`.
 
@@ -30,6 +30,14 @@
 - Backup: `core/.../backup/BackupManager.kt`. Import merges and skips duplicates.
 - Logo source: `docs/logo.svg`. Android icons: `res/drawable/ic_launcher_*.xml`, `logo_mark.xml`.
 
+## Car install
+
+- User report: the automotive APK does not install on their car.
+- Cause: the automotive APK needs Android Automotive OS (`android.hardware.type.automotive`). Normal Android head units do not have it. Cars with Google built-in allow only Google Play installs.
+- Fix: head units use the phone APK. Guide: `docs/car-install.md`.
+- Phone app `minSdk` is 23, with core library desugaring for `java.time` in all modules.
+- Open question: the user's car model and Android version. Ask if the phone APK also fails.
+
 ## Signing
 
 - Self update needs the same key for every release.
@@ -49,6 +57,7 @@
 ## Verified
 
 - `:core:testDebugUnitTest` passes (11 tests).
+- `:app:lintRelease` shows no NewApi errors at minSdk 23.
 - Release APKs build for `:app` and `:automotive`, signed with the stable key.
 - Not verified: run on a device, emulator or DHU (no KVM in the cloud session).
 
